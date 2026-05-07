@@ -1,12 +1,13 @@
-
 import { CardContent, CardHeader, Card, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import ColumnFormatter from './ColumnFormatter';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Copy, Check, AlertCircle, AlertTriangle } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import FileUploader from './FileUploader';
+import { formatJsonText, parseValue, unescapeStrings } from '@/lib/json-parser';
+
 const JsonFormatter = () => {
   const [inputJson, setInputJson] = useState('');
   const [formattedData, setFormattedData] = useState(null);
@@ -16,125 +17,22 @@ const JsonFormatter = () => {
   const [fileData, setFileData] = useState(null);
   const [fileColumns, setFileColumns] = useState([]);
 
-  // 递归解析值,支持多层嵌套的 JSON 字符串
-  const parseValue = (value, depth = 0) => {
-    // 防止无限递归
-    if (depth > 10) return value;
-    
-    // 如果不是字符串,直接返回
-    if (typeof value !== 'string') {
-      // 如果是对象或数组,递归处理其内部值
-      if (Array.isArray(value)) {
-        return value.map(item => parseValue(item, depth + 1));
-      } else if (typeof value === 'object' && value !== null) {
-        const result = {};
-        Object.keys(value).forEach(key => {
-          result[key] = parseValue(value[key], depth + 1);
-        });
-        return result;
-      }
-      return value;
-    }
-    
-    const trimmed = value.trim();
-    
-    // 尝试解析 JSON 字符串（仅当字符串看起来像合法 JSON 时才尝试）
-    if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || 
-        (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
-      try {
-        const parsed = JSON.parse(trimmed);
-        // 递归解析嵌套的值
-        return parseValue(parsed, depth + 1);
-      } catch {
-        // 如果解析失败,尝试修复后再解析
-        try {
-          const fixed = tryFixJson(trimmed);
-          const parsed = JSON.parse(fixed);
-          // 递归解析嵌套的值
-          return parseValue(parsed, depth + 1);
-        } catch {
-          // 解析失败，直接返回原始字符串，不做额外处理
-        }
-      }
-    }
-    
-    return value;
-  };
+  const formatJson = useCallback((jsonText) => {
+    const { data, error: err, warning: warn } = formatJsonText(jsonText);
+    setFormattedData(data);
+    setError(err);
+    setWarning(warn);
 
-  // 尝试修复常见的 JSON 格式问题
-  const tryFixJson = (jsonStr) => {
-    let fixed = jsonStr.trim();
-    
-    // 1. 尝试修复缺少引号的键名
-    fixed = fixed.replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g, '$1"$2":');
-    
-    // 2. 尝试修复单引号
-    fixed = fixed.replace(/'/g, '"');
-    
-    // 3. 尝试移除末尾多余的逗号
-    fixed = fixed.replace(/,(\s*[}\]])/g, '$1');
-    
-    // 4. 尝试修复未闭合的括号
-    const openBraces = (fixed.match(/{/g) || []).length;
-    const closeBraces = (fixed.match(/}/g) || []).length;
-    if (openBraces > closeBraces) {
-      fixed += '}'.repeat(openBraces - closeBraces);
-    }
-    
-    const openBrackets = (fixed.match(/\[/g) || []).length;
-    const closeBrackets = (fixed.match(/]/g) || []).length;
-    if (openBrackets > closeBrackets) {
-      fixed += ']'.repeat(openBrackets - closeBrackets);
-    }
-    
-    return fixed;
-  };
-
-  const formatJson = (jsonText) => {
-    setError('');
-    setWarning('');
-    setFormattedData(null);
-    
-    if (!jsonText || !jsonText.trim()) {
-      return;
-    }
-    
-    let jsonToParse = jsonText.trim();
-    
-    try {
-      // 首先尝试直接解析
-      const parsed = JSON.parse(jsonToParse);
-      const formatted = {};
-      
-      Object.keys(parsed).forEach(key => {
-        formatted[key] = parseValue(parsed[key]);
-      });
-      
-      setFormattedData(formatted);
+    if (data && !warn) {
       toast.success('JSON 解析成功');
-    } catch (firstError) {
-      // 如果直接解析失败,尝试修复后再解析
-      try {
-        const fixedJson = tryFixJson(jsonToParse);
-        const parsed = JSON.parse(fixedJson);
-        const formatted = {};
-        
-        Object.keys(parsed).forEach(key => {
-          formatted[key] = parseValue(parsed[key]);
-        });
-        
-        setFormattedData(formatted);
-        setWarning('检测到 JSON 格式问题,已自动修复并解析。建议检查原始数据格式。');
-        toast.warning('已自动修复格式问题');
-      } catch (secondError) {
-        // 如果修复后仍然失败,显示详细错误信息
-        setError(`JSON 解析失败: ${firstError.message}。尝试自动修复后仍无法解析: ${secondError.message}`);
-        toast.error('JSON 格式错误,无法解析');
-      }
+    } else if (data && warn) {
+      toast.warning('已自动修复格式问题');
+    } else if (err) {
+      toast.error('JSON 格式错误，无法解析');
     }
-  };
+  }, []);
 
-  // 监听输入变化,自动格式化
+  // 监听输入变化，自动格式化
   useEffect(() => {
     const timer = setTimeout(() => {
       if (inputJson.trim()) {
@@ -147,26 +45,7 @@ const JsonFormatter = () => {
     }, 500); // 500ms 防抖
 
     return () => clearTimeout(timer);
-  }, [inputJson]);
-
-  // 递归将对象/数组中所有字符串值的字面量转义序列替换为真实字符
-  const unescapeStrings = (val) => {
-    if (typeof val === 'string') {
-      return val
-        .replace(/\\n/g, '\n')
-        .replace(/\\t/g, '\t')
-        .replace(/\\r/g, '\r');
-    }
-    if (Array.isArray(val)) {
-      return val.map(unescapeStrings);
-    }
-    if (typeof val === 'object' && val !== null) {
-      const result = {};
-      Object.keys(val).forEach(k => { result[k] = unescapeStrings(val[k]); });
-      return result;
-    }
-    return val;
-  };
+  }, [inputJson, formatJson]);
 
   const copyToClipboard = () => {
     if (formattedData) {
@@ -184,24 +63,24 @@ const JsonFormatter = () => {
 
   const renderValue = (value, depth = 0) => {
     const indent = depth * 16;
-    
+
     if (value === null || value === undefined) {
       return <span className="font-mono text-sm" style={{ color: 'rgba(17, 24, 39, 0.5)' }}>null</span>;
     }
-    
+
     if (typeof value === 'boolean') {
       return <span className="font-mono text-sm font-semibold" style={{ color: 'rgb(37, 99, 235)' }}>{value.toString()}</span>;
     }
-    
+
     if (typeof value === 'number') {
       return <span className="font-mono text-sm font-semibold" style={{ color: 'rgb(22, 163, 74)' }}>{value}</span>;
     }
-    
+
     if (Array.isArray(value)) {
       if (value.length === 0) {
         return <span className="font-mono text-sm" style={{ color: 'rgba(17, 24, 39, 0.5)' }}>[]</span>;
       }
-      
+
       // 检查是否是特殊格式的键值对数组
       if (value.every(item => typeof item === 'object' && item !== null && item.key && item.value !== undefined)) {
         return (
@@ -212,8 +91,8 @@ const JsonFormatter = () => {
                   <span className="font-mono text-sm font-medium" style={{ color: 'rgb(126, 34, 206)' }}>{item.key}:</span>
                   <div className="pl-4">
                     {typeof item.value === 'string' && (item.value.includes('\n') || item.value.length > 100) ? (
-                      <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed" style={{ 
-                        color: 'rgb(17, 24, 39)', 
+                      <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed" style={{
+                        color: 'rgb(17, 24, 39)',
                         backgroundColor: 'rgb(255, 255, 255)',
                         border: '1px solid rgba(17, 24, 39, 0.15)'
                       }}>
@@ -229,7 +108,7 @@ const JsonFormatter = () => {
           </div>
         );
       }
-      
+
       // 普通数组
       return (
         <div className="space-y-1">
@@ -242,7 +121,7 @@ const JsonFormatter = () => {
         </div>
       );
     }
-    
+
     if (typeof value === 'object') {
       return (
         <div className="space-y-1.5">
@@ -267,18 +146,18 @@ const JsonFormatter = () => {
         </div>
       );
     }
-    
+
     // 字符串处理：将字面量转义序列替换为真实字符
     const stringValue = String(value)
       .replace(/\\n/g, '\n')
       .replace(/\\t/g, '\t')
       .replace(/\\r/g, '\r');
-    
+
     // 检查是否包含换行符
     if (stringValue.includes('\n')) {
       return (
-        <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed" style={{ 
-          color: 'rgb(17, 24, 39)', 
+        <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed" style={{
+          color: 'rgb(17, 24, 39)',
           backgroundColor: 'rgb(255, 255, 255)',
           border: '1px solid rgba(17, 24, 39, 0.15)'
         }}>
@@ -286,12 +165,12 @@ const JsonFormatter = () => {
         </div>
       );
     }
-    
+
     // 检查是否是长文本(超过100字符)
     if (stringValue.length > 100) {
       return (
-        <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed break-all" style={{ 
-          color: 'rgb(17, 24, 39)', 
+        <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed break-all" style={{
+          color: 'rgb(17, 24, 39)',
           backgroundColor: 'rgb(255, 255, 255)',
           border: '1px solid rgba(17, 24, 39, 0.15)'
         }}>
@@ -299,17 +178,17 @@ const JsonFormatter = () => {
         </div>
       );
     }
-    
+
     // 检查是否是时间格式
     if (/^\d{4}-\d{2}-\d{2}/.test(stringValue) || /^\d{8}\s\d{2}:\d{2}:\d{2}$/.test(stringValue)) {
       return <span className="font-mono text-sm font-medium" style={{ color: 'rgb(234, 88, 12)' }}>{stringValue}</span>;
     }
-    
+
     // 检查是否是数字字符串
     if (/^\d+$/.test(stringValue)) {
       return <span className="font-mono text-sm" style={{ color: 'rgb(22, 163, 74)' }}>{stringValue}</span>;
     }
-    
+
     return <span className="font-mono text-sm" style={{ color: 'rgb(17, 24, 39)' }}>{stringValue}</span>;
   };
 
@@ -333,7 +212,7 @@ const JsonFormatter = () => {
               value={inputJson}
               onChange={(e) => setInputJson(e.target.value)}
               className="min-h-[120px] font-mono text-xs resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-              style={{ 
+              style={{
                 backgroundColor: 'rgb(255, 255, 255)',
                 color: 'rgb(17, 24, 39)',
                 border: '1px solid rgba(17, 24, 39, 0.15)',
@@ -342,8 +221,8 @@ const JsonFormatter = () => {
               }}
             />
             {warning && (
-              <div className="flex items-start gap-2 p-2 rounded mt-2" style={{ 
-                color: 'rgb(146, 64, 14)', 
+              <div className="flex items-start gap-2 p-2 rounded mt-2" style={{
+                color: 'rgb(146, 64, 14)',
                 backgroundColor: 'rgb(254, 243, 199)',
                 border: '1px solid rgb(251, 191, 36)'
               }}>
@@ -355,8 +234,8 @@ const JsonFormatter = () => {
               </div>
             )}
             {error && (
-              <div className="flex items-start gap-2 p-2 rounded mt-2" style={{ 
-                color: 'rgb(127, 29, 29)', 
+              <div className="flex items-start gap-2 p-2 rounded mt-2" style={{
+                color: 'rgb(127, 29, 29)',
                 backgroundColor: 'rgb(254, 226, 226)',
                 border: '1px solid rgb(248, 113, 113)'
               }}>
@@ -380,7 +259,7 @@ const JsonFormatter = () => {
                 <button
                   onClick={copyToClipboard}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded uppercase tracking-wide transition-colors"
-                  style={{ 
+                  style={{
                     border: '2px solid rgb(17, 24, 39)',
                     backgroundColor: 'rgb(255, 255, 255)',
                     color: 'rgb(17, 24, 39)',
@@ -404,7 +283,7 @@ const JsonFormatter = () => {
               </div>
             </CardHeader>
             <CardContent className="pt-3 pb-3 px-4">
-              <div className="p-3 rounded overflow-x-auto overflow-y-auto max-h-[600px]" style={{ 
+              <div className="p-3 rounded overflow-x-auto overflow-y-auto max-h-[600px]" style={{
                 backgroundColor: 'rgb(249, 250, 251)',
                 border: '2px solid rgba(17, 24, 39, 0.15)'
               }}>
@@ -454,8 +333,8 @@ const JsonFormatter = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-3 pb-3 px-4">
-              <ColumnFormatter 
-                data={fileData} 
+              <ColumnFormatter
+                data={fileData}
                 columns={fileColumns}
                 parseValue={parseValue}
               />
