@@ -112,11 +112,7 @@ const JsonFormatter = () => {
                   <span className="font-mono text-sm font-medium" style={{ color: 'rgb(126, 34, 206)' }}>{item.key}:</span>
                   <div className="pl-4">
                     {typeof item.value === 'string' && (item.value.includes('\n') || item.value.length > 100) ? (
-                      <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed" style={{
-                        color: 'rgb(17, 24, 39)',
-                        backgroundColor: 'rgb(255, 255, 255)',
-                        border: '1px solid rgba(17, 24, 39, 0.15)'
-                      }}>
+                      <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                         {item.value}
                       </div>
                     ) : (
@@ -177,11 +173,7 @@ const JsonFormatter = () => {
     // 检查是否包含换行符
     if (stringValue.includes('\n')) {
       return (
-        <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed" style={{
-          color: 'rgb(17, 24, 39)',
-          backgroundColor: 'rgb(255, 255, 255)',
-          border: '1px solid rgba(17, 24, 39, 0.15)'
-        }}>
+        <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
           {stringValue}
         </div>
       );
@@ -190,11 +182,7 @@ const JsonFormatter = () => {
     // 检查是否是长文本(超过100字符)
     if (stringValue.length > 100) {
       return (
-        <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed break-all" style={{
-          color: 'rgb(17, 24, 39)',
-          backgroundColor: 'rgb(255, 255, 255)',
-          border: '1px solid rgba(17, 24, 39, 0.15)'
-        }}>
+        <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed break-all text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
           {stringValue}
         </div>
       );
