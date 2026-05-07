@@ -84,6 +84,80 @@ export const parseValue = (value, depth = 0) => {
 };
 
 /**
+ * 从 JSON.parse 的错误信息中提取位置信息，并计算行号和列号
+ * @param {string} errorMessage - 错误信息
+ * @param {string} jsonText - 原始 JSON 文本
+ * @returns {{ position: number|null, line: number|null, column: number|null }}
+ */
+const extractErrorPosition = (errorMessage, jsonText) => {
+  // 不同浏览器引擎的错误格式：
+  // V8 (Chrome/Node): "... at position 42" 或 "... at position 42 (line 3 column 5)"
+  // SpiderMonkey (Firefox): "... at line 3 column 5"
+  // JavaScriptCore (Safari): "... at character 42"
+
+  let position = null;
+  let line = null;
+  let column = null;
+
+  // 尝试从 V8 格式中提取（带 line/column）
+  const v8DetailMatch = errorMessage.match(/at position (\d+) \(line (\d+) column (\d+)\)/);
+  if (v8DetailMatch) {
+    position = parseInt(v8DetailMatch[1], 10);
+    line = parseInt(v8DetailMatch[2], 10);
+    column = parseInt(v8DetailMatch[3], 10);
+    return { position, line, column };
+  }
+
+  // 尝试从 V8 格式中提取（仅 position）
+  const v8Match = errorMessage.match(/at position (\d+)/);
+  if (v8Match) {
+    position = parseInt(v8Match[1], 10);
+  }
+
+  // 尝试从 SpiderMonkey 格式中提取
+  const ffMatch = errorMessage.match(/at line (\d+) column (\d+)/);
+  if (ffMatch) {
+    line = parseInt(ffMatch[1], 10);
+    column = parseInt(ffMatch[2], 10);
+    return { position, line, column };
+  }
+
+  // 尝试从 JavaScriptCore 格式中提取
+  const safariMatch = errorMessage.match(/at character (\d+)/);
+  if (safariMatch) {
+    position = parseInt(safariMatch[1], 10);
+  }
+
+  // 如果有 position 但没有 line/column，通过文本计算
+  if (position !== null && line === null && jsonText) {
+    const textBeforeError = jsonText.substring(0, position);
+    const lines = textBeforeError.split('\n');
+    line = lines.length;
+    column = lines[lines.length - 1].length + 1;
+  }
+
+  return { position, line, column };
+};
+
+/**
+ * 格式化错误信息，添加行号列号提示
+ * @param {Error} error - 原始错误
+ * @param {string} jsonText - 原始 JSON 文本
+ * @returns {string} 格式化后的错误信息
+ */
+const formatErrorMessage = (error, jsonText) => {
+  const { line, column } = extractErrorPosition(error.message, jsonText);
+
+  let msg = error.message;
+  // 如果成功提取到了位置信息，附加友好的提示
+  if (line !== null && column !== null) {
+    msg += ` (第 ${line} 行，第 ${column} 列)`;
+  }
+
+  return msg;
+};
+
+/**
  * 格式化 JSON 文本，返回解析结果
  * @param {string} jsonText - 原始 JSON 文本
  * @returns {{ data: object|null, error: string, warning: string }}
@@ -122,9 +196,11 @@ export const formatJsonText = (jsonText) => {
         warning: '检测到 JSON 格式问题，已自动修复并解析。建议检查原始数据格式。',
       };
     } catch (secondError) {
+      const firstMsg = formatErrorMessage(firstError, jsonToParse);
+      const secondMsg = formatErrorMessage(secondError, tryFixJson(jsonToParse));
       return {
         data: null,
-        error: `JSON 解析失败: ${firstError.message}。尝试自动修复后仍无法解析: ${secondError.message}`,
+        error: `JSON 解析失败: ${firstMsg}。自动修复后仍无法解析: ${secondMsg}`,
         warning: '',
       };
     }
