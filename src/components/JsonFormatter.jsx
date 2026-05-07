@@ -3,9 +3,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import ColumnFormatter from './ColumnFormatter';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Copy, Check, AlertCircle, AlertTriangle } from 'lucide-react';
+import { Copy, Check, AlertCircle, AlertTriangle, RotateCcw } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import FileUploader from './FileUploader';
+import JsonPathFilter from './JsonPathFilter';
+import UrlLoader from './UrlLoader';
 import { formatJsonText, parseValue, unescapeStrings } from '@/lib/json-parser';
 
 const JsonFormatter = () => {
@@ -16,6 +18,7 @@ const JsonFormatter = () => {
   const [copied, setCopied] = useState(false);
   const [fileData, setFileData] = useState(null);
   const [fileColumns, setFileColumns] = useState([]);
+  const [filteredData, setFilteredData] = useState(null);
 
   const formatJson = useCallback((jsonText) => {
     const { data, error: err, warning: warn } = formatJsonText(jsonText);
@@ -48,12 +51,30 @@ const JsonFormatter = () => {
   }, [inputJson, formatJson]);
 
   const copyToClipboard = () => {
-    if (formattedData) {
-      navigator.clipboard.writeText(JSON.stringify(unescapeStrings(formattedData), null, 2));
+    const dataToCopy = filteredData || formattedData;
+    if (dataToCopy) {
+      navigator.clipboard.writeText(JSON.stringify(unescapeStrings(dataToCopy), null, 2));
       setCopied(true);
       toast.success('已复制到剪贴板');
       setTimeout(() => setCopied(false), 2000);
     }
+  };
+
+  const handleUrlLoaded = (jsonText) => {
+    setInputJson(jsonText);
+  };
+
+  const handleFilterResult = (result) => {
+    if (typeof result === 'object' && result !== null) {
+      setFilteredData(result);
+    } else {
+      setFilteredData({ __value__: result });
+    }
+    toast.success('路径筛选已应用');
+  };
+
+  const resetFilter = () => {
+    setFilteredData(null);
   };
 
   const handleFileProcessed = (data, columns) => {
@@ -200,13 +221,14 @@ const JsonFormatter = () => {
       </TabsList>
 
       <TabsContent value="json" className="space-y-4">
-        <Card className="shadow-none" style={{ border: '1px solid rgba(17, 24, 39, 0.15)' }}>
-          <CardHeader className="pb-2 pt-3 px-4" style={{ borderBottom: '1px solid rgba(17, 24, 39, 0.1)' }}>
-            <CardTitle className="text-sm font-bold uppercase tracking-wide" style={{ color: 'rgb(17, 24, 39)' }}>
+        <Card className="shadow-none border-gray-200 dark:border-gray-700">
+          <CardHeader className="pb-2 pt-3 px-4 border-b border-gray-100 dark:border-gray-800">
+            <CardTitle className="text-sm font-bold uppercase tracking-wide text-gray-900 dark:text-gray-100">
               JSON 输入
             </CardTitle>
           </CardHeader>
-          <CardContent className="pt-3 pb-3 px-4">
+          <CardContent className="pt-3 pb-3 px-4 space-y-3">
+            <UrlLoader onJsonLoaded={handleUrlLoaded} />
             <Textarea
               placeholder="粘贴 JSON 数据..."
               value={inputJson}
@@ -250,56 +272,59 @@ const JsonFormatter = () => {
         </Card>
 
         {formattedData && (
-          <Card className="shadow-none" style={{ border: '1px solid rgba(17, 24, 39, 0.15)' }}>
-            <CardHeader className="pb-2 pt-3 px-4" style={{ borderBottom: '1px solid rgba(17, 24, 39, 0.1)' }}>
+          <Card className="shadow-none border-gray-200 dark:border-gray-700">
+            <CardHeader className="pb-2 pt-3 px-4 border-b border-gray-100 dark:border-gray-800">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-bold uppercase tracking-wide" style={{ color: 'rgb(17, 24, 39)' }}>
-                  格式化结果
+                <CardTitle className="text-sm font-bold uppercase tracking-wide text-gray-900 dark:text-gray-100">
+                  {filteredData ? '筛选结果' : '格式化结果'}
                 </CardTitle>
-                <button
-                  onClick={copyToClipboard}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded uppercase tracking-wide transition-colors"
-                  style={{
-                    border: '2px solid rgb(17, 24, 39)',
-                    backgroundColor: 'rgb(255, 255, 255)',
-                    color: 'rgb(17, 24, 39)',
-                    outline: 'none'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgb(243, 244, 246)'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgb(255, 255, 255)'}
-                >
-                  {copied ? (
-                    <>
-                      <Check size={14} />
-                      已复制
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} />
-                      复制
-                    </>
+                <div className="flex items-center gap-2">
+                  {filteredData && (
+                    <button
+                      onClick={resetFilter}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded transition-colors border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                    >
+                      <RotateCcw size={12} />
+                      重置
+                    </button>
                   )}
-                </button>
+                  <button
+                    onClick={copyToClipboard}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded uppercase tracking-wide transition-colors border-2 border-gray-900 dark:border-gray-100 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  >
+                    {copied ? (
+                      <>
+                        <Check size={14} />
+                        已复制
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} />
+                        复制
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+              <div className="mt-2">
+                <JsonPathFilter data={formattedData} onFilterResult={handleFilterResult} />
               </div>
             </CardHeader>
             <CardContent className="pt-3 pb-3 px-4">
-              <div className="p-3 rounded overflow-x-auto overflow-y-auto max-h-[600px]" style={{
-                backgroundColor: 'rgb(249, 250, 251)',
-                border: '2px solid rgba(17, 24, 39, 0.15)'
-              }}>
+              <div className="p-3 rounded overflow-x-auto overflow-y-auto max-h-[600px] bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700">
                 <div className="space-y-2 min-w-max">
-                  {Object.entries(formattedData).map(([key, value]) => {
+                  {Object.entries(filteredData || formattedData).map(([key, value]) => {
                     const isComplex = typeof value === 'object' && value !== null;
                     return (
-                      <div key={key} className="pb-2 last:border-b-0" style={{ borderBottom: '2px solid rgba(17, 24, 39, 0.1)' }}>
+                      <div key={key} className="pb-2 last:border-b-0 border-b-2 border-gray-200 dark:border-gray-700">
                         {isComplex ? (
                           <div className="flex flex-col gap-1">
-                            <span className="font-mono text-sm font-bold uppercase" style={{ color: 'rgb(29, 78, 216)' }}>{key}:</span>
+                            <span className="font-mono text-sm font-bold uppercase text-blue-700 dark:text-blue-400">{key}:</span>
                             <div className="pl-12">{renderValue(value)}</div>
                           </div>
                         ) : (
                           <div className="flex gap-2">
-                            <span className="font-mono text-sm font-bold min-w-fit uppercase" style={{ color: 'rgb(29, 78, 216)' }}>{key}:</span>
+                            <span className="font-mono text-sm font-bold min-w-fit uppercase text-blue-700 dark:text-blue-400">{key}:</span>
                             <div className="flex-1 min-w-0">{renderValue(value)}</div>
                           </div>
                         )}
