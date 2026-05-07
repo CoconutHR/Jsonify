@@ -86,20 +86,20 @@ const JsonFormatter = () => {
     const indent = depth * 16;
 
     if (value === null || value === undefined) {
-      return <span className="font-mono text-sm" style={{ color: 'rgba(17, 24, 39, 0.5)' }}>null</span>;
+      return <span className="font-mono text-sm text-gray-400 dark:text-gray-500">null</span>;
     }
 
     if (typeof value === 'boolean') {
-      return <span className="font-mono text-sm font-semibold" style={{ color: 'rgb(37, 99, 235)' }}>{value.toString()}</span>;
+      return <span className="font-mono text-sm font-semibold text-blue-600 dark:text-blue-400">{value.toString()}</span>;
     }
 
     if (typeof value === 'number') {
-      return <span className="font-mono text-sm font-semibold" style={{ color: 'rgb(22, 163, 74)' }}>{value}</span>;
+      return <span className="font-mono text-sm font-semibold text-green-600 dark:text-green-400">{value}</span>;
     }
 
     if (Array.isArray(value)) {
       if (value.length === 0) {
-        return <span className="font-mono text-sm" style={{ color: 'rgba(17, 24, 39, 0.5)' }}>[]</span>;
+        return <span className="font-mono text-sm text-gray-400 dark:text-gray-500">[]</span>;
       }
 
       // 检查是否是特殊格式的键值对数组
@@ -109,7 +109,7 @@ const JsonFormatter = () => {
             {value.map((item, idx) => (
               <div key={idx} style={{ paddingLeft: `${indent + 16}px` }}>
                 <div className="flex flex-col gap-1">
-                  <span className="font-mono text-sm font-medium" style={{ color: 'rgb(126, 34, 206)' }}>{item.key}:</span>
+                  <span className="font-mono text-sm font-medium text-purple-700 dark:text-purple-400">{item.key}:</span>
                   <div className="pl-4">
                     {typeof item.value === 'string' && (item.value.includes('\n') || item.value.length > 100) ? (
                       <div className="whitespace-pre-wrap p-2.5 rounded font-mono text-xs leading-relaxed text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
@@ -131,7 +131,7 @@ const JsonFormatter = () => {
         <div className="space-y-1">
           {value.map((item, idx) => (
             <div key={idx} style={{ paddingLeft: `${indent + 16}px` }}>
-              <span className="font-mono text-sm mr-2" style={{ color: 'rgba(17, 24, 39, 0.6)' }}>[{idx}]</span>
+              <span className="font-mono text-sm mr-2 text-gray-500 dark:text-gray-400">[{idx}]</span>
               {renderValue(item, depth + 1)}
             </div>
           ))}
@@ -148,12 +148,12 @@ const JsonFormatter = () => {
               <div key={key} style={{ paddingLeft: `${indent + 16}px` }}>
                 {valIsComplex ? (
                   <div className="flex flex-col gap-0.5">
-                    <span className="font-mono text-sm font-medium" style={{ color: 'rgb(126, 34, 206)' }}>{key}:</span>
+                    <span className="font-mono text-sm font-medium text-purple-700 dark:text-purple-400">{key}:</span>
                     <div style={{ paddingLeft: '24px' }}>{renderValue(val, depth + 1)}</div>
                   </div>
                 ) : (
                   <div className="flex gap-2">
-                    <span className="font-mono text-sm font-medium min-w-fit" style={{ color: 'rgb(126, 34, 206)' }}>{key}:</span>
+                    <span className="font-mono text-sm font-medium min-w-fit text-purple-700 dark:text-purple-400">{key}:</span>
                     <div className="flex-1 min-w-0">{renderValue(val, depth + 1)}</div>
                   </div>
                 )}
@@ -190,15 +190,15 @@ const JsonFormatter = () => {
 
     // 检查是否是时间格式
     if (/^\d{4}-\d{2}-\d{2}/.test(stringValue) || /^\d{8}\s\d{2}:\d{2}:\d{2}$/.test(stringValue)) {
-      return <span className="font-mono text-sm font-medium" style={{ color: 'rgb(234, 88, 12)' }}>{stringValue}</span>;
+      return <span className="font-mono text-sm font-medium text-orange-600 dark:text-orange-400">{stringValue}</span>;
     }
 
     // 检查是否是数字字符串
     if (/^\d+$/.test(stringValue)) {
-      return <span className="font-mono text-sm" style={{ color: 'rgb(22, 163, 74)' }}>{stringValue}</span>;
+      return <span className="font-mono text-sm text-green-600 dark:text-green-400">{stringValue}</span>;
     }
 
-    return <span className="font-mono text-sm" style={{ color: 'rgb(17, 24, 39)' }}>{stringValue}</span>;
+    return <span className="font-mono text-sm text-gray-900 dark:text-gray-200">{stringValue}</span>;
   };
 
   return (
@@ -320,9 +320,9 @@ const JsonFormatter = () => {
       </TabsContent>
 
       <TabsContent value="file" className="space-y-4">
-        <Card className="shadow-none" style={{ border: '1px solid rgba(17, 24, 39, 0.15)' }}>
-          <CardHeader className="pb-2 pt-3 px-4" style={{ borderBottom: '1px solid rgba(17, 24, 39, 0.1)' }}>
-            <CardTitle className="text-sm font-bold uppercase tracking-wide" style={{ color: 'rgb(17, 24, 39)' }}>
+        <Card className="shadow-none border-gray-200 dark:border-gray-700">
+          <CardHeader className="pb-2 pt-3 px-4 border-b border-gray-100 dark:border-gray-800">
+            <CardTitle className="text-sm font-bold uppercase tracking-wide text-gray-900 dark:text-gray-100">
               上传文件
             </CardTitle>
           </CardHeader>
@@ -332,9 +332,9 @@ const JsonFormatter = () => {
         </Card>
 
         {fileData && fileColumns.length > 0 && (
-          <Card className="shadow-none" style={{ border: '1px solid rgba(17, 24, 39, 0.15)' }}>
-            <CardHeader className="pb-2 pt-3 px-4" style={{ borderBottom: '1px solid rgba(17, 24, 39, 0.1)' }}>
-              <CardTitle className="text-sm font-bold uppercase tracking-wide" style={{ color: 'rgb(17, 24, 39)' }}>
+          <Card className="shadow-none border-gray-200 dark:border-gray-700">
+            <CardHeader className="pb-2 pt-3 px-4 border-b border-gray-100 dark:border-gray-800">
+              <CardTitle className="text-sm font-bold uppercase tracking-wide text-gray-900 dark:text-gray-100">
                 列格式化
               </CardTitle>
             </CardHeader>
