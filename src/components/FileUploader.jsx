@@ -85,15 +85,15 @@ const FileUploader = ({ onFileProcessed }) => {
           onDrop={handleDrop}
           className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
             isDragging 
-              ? 'border-blue-500 bg-blue-50' 
-              : 'border-gray-300 hover:border-gray-400'
+              ? 'border-blue-500 bg-blue-50 dark:bg-blue-950' 
+              : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'
           }`}
         >
-          <Upload className="mx-auto mb-2" size={32} style={{ color: 'rgba(17, 24, 39, 0.5)' }} />
-          <p className="text-sm mb-2" style={{ color: 'rgb(17, 24, 39)' }}>
+          <Upload className="mx-auto mb-2 text-gray-400 dark:text-gray-500" size={32} />
+          <p className="text-sm mb-2 text-gray-900 dark:text-gray-100">
             拖拽文件到此处或点击上传
           </p>
-          <p className="text-xs mb-3" style={{ color: 'rgba(17, 24, 39, 0.5)' }}>
+          <p className="text-xs mb-3 text-gray-500 dark:text-gray-400">
             支持 CSV、Excel (xlsx/xls) 格式
           </p>
           <input
@@ -116,18 +116,15 @@ const FileUploader = ({ onFileProcessed }) => {
           </label>
         </div>
       ) : (
-        <div className="flex items-center justify-between p-3 rounded-lg" style={{ 
-          backgroundColor: 'rgb(249, 250, 251)',
-          border: '1px solid rgba(17, 24, 39, 0.15)'
-        }}>
-          <span className="text-sm font-medium" style={{ color: 'rgb(17, 24, 39)' }}>
+        <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
             {fileName}
           </span>
           <button
             onClick={clearFile}
-            className="p-1 rounded hover:bg-gray-200 transition-colors"
+            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
           >
-            <X size={16} style={{ color: 'rgb(17, 24, 39)' }} />
+            <X size={16} className="text-gray-900 dark:text-gray-100" />
           </button>
         </div>
       )}

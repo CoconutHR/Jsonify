@@ -233,14 +233,7 @@ const JsonFormatter = () => {
               placeholder="粘贴 JSON 数据..."
               value={inputJson}
               onChange={(e) => setInputJson(e.target.value)}
-              className="min-h-[120px] font-mono text-xs resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-              style={{
-                backgroundColor: 'rgb(255, 255, 255)',
-                color: 'rgb(17, 24, 39)',
-                border: '1px solid rgba(17, 24, 39, 0.15)',
-                outline: 'none',
-                boxShadow: 'none'
-              }}
+              className="min-h-[120px] font-mono text-xs resize-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 shadow-none outline-none"
             />
             {warning && (
               <div className="flex items-start gap-2 p-2 rounded mt-2" style={{
